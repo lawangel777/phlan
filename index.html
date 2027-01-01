@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Carte interactive de Phlan — Les chroniques de Phlan</title>
+  <style>
+    :root {
+      --bg-obsidian: #100d0b;
+      --panel-bg: #181410;
+      --panel-elev: #221c16;
+      --parchment-hi: #efe1be;
+      --parchment-mid: #dec99d;
+      --parchment-lo: #c7ab76;
+      --ink-dark: #2a1d12;
+      --ink-muted: #5a4430;
+      --brass: #c99d4e;
+      --brass-bright: #e4bf73;
+      --brass-dim: rgba(201, 157, 78, 0.28);
+      --text-light: #f0e6d2;
+      --text-muted: #b5a489;
+      --hero: #2fb886;
+      --foe: #d45247;
+      --stake: #9f7be0;
+      --place: #d8a24a;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
+      --font-serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg-obsidian);
+      color: var(--text-light);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+    }
+
+    /* Top Header */
+    .topbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, #1f1914 0%, #14100c 100%);
+      border-bottom: 1px solid var(--brass-dim);
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-crest {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      border-radius: 50%;
+      border: 1.5px solid var(--brass);
+      background: radial-gradient(circle at 35% 30%, #3d2e1e, #1a140f);
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 0 10px rgba(201, 157, 78, 0.25);
+    }
+
+    .brand-text { min-width: 0; }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--parchment-hi);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    .view-switcher {
+      display: flex;
+      background: #0f0c09;
+      border: 1px solid var(--brass-dim);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .view-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .view-btn:hover { color: var(--parchment-hi); }
+
+    .view-btn.active {
+      background: linear-gradient(180deg, #b88a3e, #8e6424);
+      color: #fff8e7;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    .view-btn.battle-live {
+      color: #ffb8b0;
+      background: rgba(159, 37, 27, 0.35);
+    }
+
+    .view-btn.battle-live:hover {
+      background: linear-gradient(180deg, #c24237, #8b241c);
+      color: #fff;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff6256;
+      box-shadow: 0 0 0 0 rgba(255, 98, 86, 0.8);
+      animation: pulseDot 1.6s infinite;
+    }
+
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 rgba(255, 98, 86, 0.8); }
+      70% { box-shadow: 0 0 0 8px rgba(255, 98, 86, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 98, 86, 0); }
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--brass-dim);
+      background: #1e1812;
+      color: var(--parchment-hi);
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.18s ease, border-color 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .icon-btn:hover {
+      background: #2b2219;
+      border-color: var(--brass);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      position: relative;
+      flex: 1 1 auto;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Map Stage */
+    .map-stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+      background: radial-gradient(circle at 50% 45%, #162836 0%, #091118 100%);
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .map-stage.dragging { cursor: grabbing; }
+
+    .map-layer {
+      position: absolute;
+      inset: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .map-layer svg {
+      display: block;
+      width: 1344px;
+      height: 756px;
+      overflow: visible;
+      filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.65));
+    }
+
+    #fxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Area Labels with soft dark halo */
+    .zone-label {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: rgba(10, 8, 6, 0.92);
+      stroke-width: 4.5px;
+      stroke-linejoin: round;
+      letter-spacing: 0.04em;
+    }
+
+    .zone-label-italic {
+      font-style: italic;
+      font-weight: 600;
+      stroke-width: 4px;
+    }
+
+    /* SVG Marker Styling */
+    .map-marker {
+      cursor: pointer;
+      transition: opacity 0.25s ease;
+    }
+
+    .map-marker .pin-body {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .map-marker:hover .pin-body,
+    .map-marker.selected .pin-body {
+      transform: scale(1.2);
+      filter: drop-shadow(0 0 11px rgba(244, 211, 130, 0.95));
+    }
+
+    .map-marker.dimmed {
+      opacity: 0.16;
+      pointer-events: none;
+    }
+
+    .pin-label {
+      font-family: var(--font-serif);
+      font-size: 12.5px;
+      font-weight: 700;
+      fill: #faf1dc;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: rgba(10, 8, 6, 0.95);
+      stroke-width: 4.2px;
+      stroke-linejoin: round;
+    }
+
+    .battle-ring {
+      fill: none;
+      stroke: #ff5b4d;
+      stroke-width: 2.8;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: ringExpand 2s ease-out infinite;
+    }
+
+    .battle-ring.delay { animation-delay: 1s; }
+
+    @keyframes ringExpand {
+      0% { transform: scale(0.8); opacity: 0.95; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    .sokol-cta-pill { cursor: pointer; }
+
+    .sokol-cta-pill rect {
+      fill: #a32319;
+      stroke: #ffd5ce;
+      stroke-width: 1.6;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72));
+      transition: fill 0.18s ease;
+    }
+
+    .sokol-cta-pill:hover rect { fill: #cb3427; }
+
+    .sokol-cta-pill text {
+      fill: #fff8f0;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    /* Map HUD Controls */
+    .map-hud-bottom {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .zoom-controls {
+      display: inline-flex;
+      flex-direction: column;
+      background: rgba(18, 14, 10, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--brass-dim);
+      border-radius: 10px;
+      overflow: hidden;
+      pointer-events: auto;
+      box-shadow: var(--shadow);
+      width: 38px;
+    }
+
+    .zoom-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--parchment-hi);
+      height: 36px;
+      width: 38px;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      border-bottom: 1px solid rgba(201, 157, 78, 0.16);
+      transition: background 0.15s ease;
+    }
+
+    .zoom-btn:last-child { border-bottom: none; font-size: 13px; }
+    .zoom-btn:hover { background: rgba(201, 157, 78, 0.18); }
+
+    .map-legend-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: rgba(18, 14, 10, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--brass-dim);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11px;
+      color: var(--text-muted);
+      box-shadow: var(--shadow);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .hud-banner {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      z-index: 15;
+      background: rgba(18, 14, 10, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--brass-dim);
+      border-radius: 10px;
+      padding: 8px 12px;
+      box-shadow: var(--shadow);
+      max-width: min(370px, calc(100% - 28px));
+      pointer-events: none;
+    }
+
+    .hud-banner-title {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--parchment-hi);
+      margin-bottom: 2px;
+    }
+
+    .hud-banner-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Collapsible Side Drawer */
+    .drawer {
+      flex: 0 0 360px;
+      width: 360px;
+      background: linear-gradient(180deg, #1b1611 0%, #120f0b 100%);
+      border-left: 1px solid var(--brass-dim);
+      display: flex;
+      flex-direction: column;
+      z-index: 25;
+      transition: transform 0.28s ease, margin-right 0.28s ease;
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.4);
+      min-height: 0;
+    }
+
+    .drawer.collapsed {
+      margin-right: -360px;
+      transform: translateX(100%);
+      pointer-events: none;
+    }
+
+    .drawer-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--brass-dim);
+      background: #130f0b;
+    }
+
+    .drawer-tab {
+      flex: 1 1 50%;
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 12px 10px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.18s ease;
+    }
+
+    .drawer-tab:hover { color: var(--parchment-hi); }
+    .drawer-tab.active {
+      color: var(--brass-bright);
+      border-bottom-color: var(--brass);
+      background: rgba(201, 157, 78, 0.08);
+    }
+
+    .drawer-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 14px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(201, 157, 78, 0.4) transparent;
+    }
+
+    .drawer-body::-webkit-scrollbar { width: 6px; }
+    .drawer-body::-webkit-scrollbar-thumb {
+      background: rgba(201, 157, 78, 0.35);
+      border-radius: 3px;
+    }
+
+    /* Filter Pills */
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .filter-pill {
+      appearance: none;
+      border: 1px solid var(--brass-dim);
+      background: #221b15;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--brass);
+      color: var(--parchment-hi);
+    }
+
+    .filter-pill.active {
+      background: var(--brass);
+      border-color: var(--brass-bright);
+      color: #16100b;
+    }
+
+    /* Parchment Info Card */
+    .parchment-card {
+      background: linear-gradient(155deg, #efe1be 0%, #dec99d 58%, #cfb37e 100%);
+      color: var(--ink-dark);
+      border-radius: 12px;
+      border: 1.5px solid #9f7937;
+      padding: 15px 15px 14px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35), inset 0 0 28px rgba(130, 92, 42, 0.22);
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    .card-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .badge-chapter {
+      background: rgba(42, 29, 18, 0.12);
+      color: #4b3420;
+      border: 1px solid rgba(42, 29, 18, 0.24);
+    }
+
+    .badge-place { background: #7f591f; color: #fff4dd; }
+    .badge-stake { background: #5a3c96; color: #f6f0ff; }
+    .badge-live {
+      background: #a5241b;
+      color: #fff;
+      animation: liveGlow 1.8s infinite;
+    }
+
+    @keyframes liveGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(165, 36, 27, 0.55); }
+      50% { box-shadow: 0 0 0 6px rgba(165, 36, 27, 0); }
+    }
+
+    .card-title {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin: 0 0 8px;
+      color: #21150c;
+    }
+
+    .card-desc {
+      font-size: 13.5px;
+      line-height: 1.52;
+      margin: 0 0 10px;
+      color: #312216;
+    }
+
+    .card-facts {
+      margin: 0;
+      padding: 8px 0 0;
+      list-style: none;
+      border-top: 1px solid rgba(42, 29, 18, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .card-facts li {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #463120;
+      padding-left: 14px;
+      position: relative;
+    }
+
+    .card-facts li::before {
+      content: "◆";
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-size: 9px;
+      color: #8f5f20;
+    }
+
+    .card-action-btn {
+      margin-top: 12px;
+      width: 100%;
+      appearance: none;
+      border: 1px solid #ffcfc8;
+      background: linear-gradient(180deg, #b83026, #871f18);
+      color: #fff8f0;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: filter 0.18s ease;
+    }
+
+    .card-action-btn:hover { filter: brightness(1.08); }
+
+    /* Marker Directory List */
+    .dir-heading {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 4px 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dir-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dir-item {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      background: #211a14;
+      border: 1px solid rgba(201, 157, 78, 0.16);
+      border-radius: 9px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-light);
+      transition: all 0.16s ease;
+    }
+
+    .dir-item:hover {
+      background: #2b221a;
+      border-color: var(--brass);
+    }
+
+    .dir-item.selected {
+      background: rgba(201, 157, 78, 0.16);
+      border-color: var(--brass-bright);
+    }
+
+    .dir-dot {
+      width: 10px;
+      height: 10px;
+      flex: 0 0 10px;
+      border-radius: 50%;
+    }
+
+    .dir-item-info {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .dir-item-name {
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--parchment-hi);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dir-item-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Timeline Tab */
+    .next-session-banner {
+      background: linear-gradient(135deg, rgba(201, 157, 78, 0.2), rgba(153, 39, 30, 0.22));
+      border: 1px solid var(--brass);
+      border-radius: 11px;
+      padding: 12px 13px;
+      margin-bottom: 14px;
+    }
+
+    .next-session-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--brass-bright);
+      font-weight: 700;
+    }
+
+    .next-session-date {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--parchment-hi);
+      margin: 2px 0 4px;
+    }
+
+    .next-session-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    .timeline {
+      position: relative;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 6px;
+      bottom: 6px;
+      width: 2px;
+      background: linear-gradient(180deg, var(--brass), rgba(212, 82, 71, 0.8));
+    }
+
+    .tl-item {
+      position: relative;
+      background: #211a14;
+      border: 1px solid rgba(201, 157, 78, 0.18);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .tl-item::before {
+      content: "";
+      position: absolute;
+      left: -18px;
+      top: 14px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--brass);
+      border: 2px solid #16120e;
+    }
+
+    .tl-item.live::before {
+      background: #ff5b4d;
+      box-shadow: 0 0 8px #ff5b4d;
+    }
+
+    .tl-chap {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+    }
+
+    .tl-item.live .tl-chap { color: #ff8e83; }
+
+    .tl-title {
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--parchment-hi);
+      margin: 2px 0 4px;
+    }
+
+    .tl-desc {
+      font-size: 12.2px;
+      line-height: 1.45;
+      color: #d6c8ad;
+      margin: 0;
+    }
+
+    .spoiler-badge {
+      margin-top: 14px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: rgba(47, 184, 134, 0.1);
+      border: 1px solid rgba(47, 184, 134, 0.3);
+      font-size: 11.5px;
+      color: #b7ebd6;
+      line-height: 1.4;
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 820px) {
+      .topbar {
+        flex-wrap: wrap;
+        padding: 8px 10px;
+      }
+      .brand-title { font-size: 14.5px; }
+      .brand-sub { display: none; }
+      .topbar-controls { width: 100%; justify-content: space-between; }
+      .view-btn { padding: 5px 9px; font-size: 11.5px; }
+
+      .workspace { flex-direction: column; }
+
+      .drawer {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        flex: none;
+        height: 48%;
+        max-height: 420px;
+        border-left: none;
+        border-top: 1.5px solid var(--brass);
+        border-radius: 16px 16px 0 0;
+        margin-right: 0 !important;
+        transform: translateY(0);
+      }
+
+      .drawer.collapsed { transform: translateY(105%); }
+      .map-hud-bottom { bottom: 12px; }
+      .map-legend-pill { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-crest" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z" fill="#e4bf73" stroke="#7a5620" stroke-width="1"/>
+          <circle cx="12" cy="12" r="2.2" fill="#2a1d12"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">Carte interactive de Phlan</div>
+        <div class="brand-sub">Les chroniques de Phlan • Chapitres 1–6 (joueurs)</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="view-switcher" role="navigation" aria-label="Navigation de la carte">
+        <span class="view-btn active">Phlan (Ville)</span>
+        <a href="jeu.html" class="view-btn battle-live" title="Ouvrir la bataille de Fort Sokol">
+          <span class="pulse-dot"></span>
+          <span>Bataille en cours →</span>
+        </a>
+      </div>
+      <button id="btnToggleDrawer" class="icon-btn" type="button" aria-expanded="true" title="Afficher ou masquer le panneau">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
+        <span id="drawerToggleLabel">Panneau</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section id="mapStage" class="map-stage" aria-label="Carte interactive de Phlan">
+      <canvas id="fxCanvas"></canvas>
+
+      <div class="hud-banner">
+        <div class="hud-banner-title">Phlan — Rive nord de la Mer de Lune</div>
+        <div class="hud-banner-sub">Glisser pour déplacer • Molette ou +/− pour zoomer • Cliquer un repère</div>
+      </div>
+
+      <!-- VUE VILLE : CARTE OFFICIELLE CRÉPUSCULAIRE (1344×756) -->
+      <div id="cityLayer" class="map-layer">
+        <svg id="citySvg" viewBox="0 0 1344 756" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="vignetteGlow" x="-5%" y="-5%" width="110%" height="110%">
+              <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#04080d" flood-opacity="0.72"/>
+            </filter>
+          </defs>
+
+          <!-- Full-resolution twilight official Phlan map background (1344x756) -->
+          <image href="carte-phlan.jpg" x="0" y="0" width="1344" height="756" preserveAspectRatio="xMidYMid slice"/>
+
+          <!-- Subtle gilded parchment framing border -->
+          <rect x="0" y="0" width="1344" height="756" fill="none" stroke="#c99d4e" stroke-opacity="0.58" stroke-width="4"/>
+          <rect x="8" y="8" width="1328" height="740" fill="none" stroke="#c99d4e" stroke-opacity="0.3" stroke-width="1.2"/>
+
+          <!-- Dashed clue trails following real bridges on the official twilight map -->
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
+            <!-- Dark halo under-stroke for twilight contrast -->
+            <path d="M425,465 Q495,432 562,368 Q610,305 612,245 Q648,195 682,162 Q788,182 868,282 L945,358 L1058,398 Q1098,448 1120,515"
+                  stroke="rgba(10, 8, 6, 0.72)" stroke-width="5" stroke-dasharray="7 8"/>
+            <path d="M562,368 Q615,392 660,428 Q696,456 726,482 L782,535 Q685,595 565,672"
+                  stroke="rgba(10, 8, 6, 0.72)" stroke-width="5" stroke-dasharray="7 8"/>
+            <!-- Crimson-gold main trail -->
+            <path d="M425,465 Q495,432 562,368 Q610,305 612,245 Q648,195 682,162 Q788,182 868,282 L945,358 L1058,398 Q1098,448 1120,515"
+                  stroke="#e35642" stroke-width="2.6" stroke-dasharray="7 8" opacity="0.92"/>
+            <path d="M562,368 Q615,392 660,428 Q696,456 726,482 L782,535 Q685,595 565,672"
+                  stroke="#e35642" stroke-width="2.6" stroke-dasharray="7 8" opacity="0.92"/>
+          </g>
+
+          <!-- Discreet Zone Labels with dark halo -->
+          <text class="zone-label zone-label-italic" x="528" y="84" font-size="14" fill="#cde8f7">Rivière Stojanow</text>
+          <text class="zone-label zone-label-italic" x="1128" y="72" font-size="14" fill="#dce4b8">Forêt Quivering ↗</text>
+          <text class="zone-label zone-label-italic" x="886" y="592" font-size="14" fill="#d3ebfa">Baie de Phlan</text>
+          <text class="zone-label zone-label-italic" x="235" y="646" font-size="23" fill="#e6f2fa" opacity="0.55" letter-spacing="4">MER DE LUNE</text>
+          <text class="zone-label" x="242" y="492" font-size="13" fill="#f3dfb3" opacity="0.9">QUARTIER OUEST</text>
+          <text class="zone-label" x="965" y="212" font-size="13" fill="#e6cfa0" opacity="0.9">QUARTIER EST</text>
+
+          <!-- Title Cartouche (lower left, clear of Fort Sokol) -->
+          <g transform="translate(24, 650)" filter="url(#vignetteGlow)">
+            <rect x="0" y="0" width="276" height="84" rx="8" fill="#14100c" fill-opacity="0.9" stroke="#c99d4e" stroke-width="1.6"/>
+            <rect x="5" y="5" width="266" height="74" rx="5" fill="none" stroke="#c99d4e" stroke-opacity="0.4" stroke-width="1"/>
+            <text x="16" y="30" font-family="Palatino, Georgia, serif" font-size="20" font-weight="700" fill="#efe1be">Cité de Phlan</text>
+            <text x="16" y="50" font-family="Palatino, Georgia, serif" font-style="italic" font-size="12.5" fill="#d9c396">Rive nord de la Mer de Lune — Toril</text>
+            <text x="16" y="68" font-family="system-ui, sans-serif" font-size="10" font-weight="600" letter-spacing="0.9" fill="#c99d4e">Édition joueurs • Chapitres 1 à 6</text>
+          </g>
+
+          <!-- Compass Rose (lower right) -->
+          <g transform="translate(1254, 658)" filter="url(#vignetteGlow)">
+            <circle cx="0" cy="0" r="42" fill="rgba(14,11,8,0.78)" stroke="#c99d4e" stroke-width="1.5"/>
+            <circle cx="0" cy="0" r="34" fill="none" stroke="#c99d4e" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 3"/>
+            <polygon points="0,-34 6,-6 0,0 -6,-6" fill="#e4bf73"/>
+            <polygon points="0,34 6,6 0,0 -6,6" fill="#6f552b"/>
+            <polygon points="34,0 6,6 0,0 6,-6" fill="#9c793c"/>
+            <polygon points="-34,0 -6,6 0,0 -6,-6" fill="#9c793c"/>
+            <circle cx="0" cy="0" r="3.5" fill="#18130f" stroke="#e4bf73" stroke-width="1.4"/>
+            <text x="0" y="-47" text-anchor="middle" font-family="Palatino, Georgia, serif" font-size="13" font-weight="700" fill="#efe1be" stroke="rgba(10,8,6,0.92)" stroke-width="3" paint-order="stroke">N</text>
+            <text x="0" y="56" text-anchor="middle" font-family="Palatino, Georgia, serif" font-size="11.5" fill="#e6d6b4" stroke="rgba(10,8,6,0.92)" stroke-width="3" paint-order="stroke">S</text>
+            <text x="51" y="4" text-anchor="middle" font-family="Palatino, Georgia, serif" font-size="11.5" fill="#e6d6b4" stroke="rgba(10,8,6,0.92)" stroke-width="3" paint-order="stroke">E</text>
+            <text x="-51" y="4" text-anchor="middle" font-family="Palatino, Georgia, serif" font-size="11.5" fill="#e6d6b4" stroke="rgba(10,8,6,0.92)" stroke-width="3" paint-order="stroke">O</text>
+          </g>
+
+          <!-- Dynamic markers group -->
+          <g id="cityMarkers"></g>
+        </svg>
+      </div>
+
+      <!-- Map HUD Bottom -->
+      <div class="map-hud-bottom">
+        <div class="zoom-controls" aria-label="Contrôles de zoom">
+          <button id="btnZoomIn" class="zoom-btn" type="button" title="Zoom avant">+</button>
+          <button id="btnZoomOut" class="zoom-btn" type="button" title="Zoom arrière">−</button>
+          <button id="btnZoomReset" class="zoom-btn" type="button" title="Recentrer la carte">⌖</button>
+        </div>
+        <div class="map-legend-pill">
+          <span class="legend-item"><span class="legend-dot" style="background: var(--place);"></span>Lieux</span>
+          <span class="legend-item"><span class="legend-dot" style="background: var(--stake);"></span>Enjeux</span>
+          <span class="legend-item"><span class="legend-dot" style="background: #e2463a;"></span>Bataille en cours</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Side Drawer -->
+    <aside id="sideDrawer" class="drawer" aria-label="Fiche et chronologie">
+      <div class="drawer-tabs" role="tablist">
+        <button id="tabDetails" class="drawer-tab active" type="button" role="tab" aria-selected="true">Fiche &amp; Repères</button>
+        <button id="tabTimeline" class="drawer-tab" type="button" role="tab" aria-selected="false">Chronologie (Ch. 1–6)</button>
+      </div>
+
+      <div id="drawerDetails" class="drawer-body">
+        <div class="filter-row" role="group" aria-label="Filtrer les marqueurs">
+          <button class="filter-pill active" data-filter="all" type="button">Tous</button>
+          <button class="filter-pill" data-filter="place" type="button">Lieux</button>
+          <button class="filter-pill" data-filter="stake" type="button">Enjeux</button>
+          <button class="filter-pill" data-filter="battle" type="button">Bataille</button>
+        </div>
+
+        <div id="selectedCardContainer"></div>
+
+        <div class="dir-heading">
+          <span>Repères visibles à Phlan</span>
+          <span id="dirCount">0</span>
+        </div>
+        <div id="dirList" class="dir-list"></div>
+      </div>
+
+      <div id="drawerTimeline" class="drawer-body" style="display: none;">
+        <div class="next-session-banner">
+          <div class="next-session-label">Prochaine séance</div>
+          <div class="next-session-date">7 janvier 2027</div>
+          <p class="next-session-note">La bataille fait rage sur l’îlot de Fort Sokol : la tour, la brume et la caravelle noire attendent les héros.</p>
+        </div>
+        <div id="timelineContainer" class="timeline"></div>
+        <div class="spoiler-badge">
+          ✔ <strong>Garantie joueurs (Chapitres 0–6) :</strong> aucun secret du MD, piège caché, DD, bloc de stats, PV exact ou révélation future n’apparaît sur cette carte.
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const MAP_W = 1344;
+  const MAP_H = 756;
+
+  const CITY_MARKERS = [
+    // Nord-ouest & Boucle de la Stojanow
+    {
+      id: 'cimetiere-valhingen',
+      category: 'place',
+      kindLabel: 'Lieu — Nécropole',
+      name: 'Le cimetière Valhingen',
+      chapter: 'Phlan — Repère officiel',
+      x: 325, y: 318,
+      labelDy: -20,
+      desc: 'Cimetière clos de murs de pierre situé à l’ouest de la rivière Stojanow, face à la porte nord-ouest de Phlan.',
+      facts: [
+        'Accessible depuis la ville par le pont de pierre enjambant la Stojanow à l’ouest.'
+      ]
+    },
+    {
+      id: 'chateau-valjevo',
+      category: 'place',
+      kindLabel: 'Lieu — Forteresse',
+      name: 'Château Valjevo',
+      chapter: 'Phlan — Repère officiel',
+      x: 612, y: 245,
+      labelDy: -20,
+      desc: 'Forteresse imposante blottie dans la boucle nord de la rivière Stojanow, dominant les remparts de Phlan.',
+      facts: [
+        'Position stratégique contrôlant l’accès nord de la rivière et les faubourgs intérieurs.'
+      ]
+    },
+    {
+      id: 'quatre-points-cardinaux',
+      category: 'place',
+      kindLabel: 'Lieu — Carrefour',
+      name: 'Aux 4 points Cardinaux',
+      chapter: 'Phlan — Repère officiel',
+      x: 682, y: 120,
+      labelDy: -20,
+      desc: 'Carrefour et repère de voyageurs dressé juste au nord du pont principal enjambant la rivière Stojanow.',
+      facts: [
+        'Point de passage vers les routes du nord et la Forêt Quivering.'
+      ]
+    },
+    {
+      id: 'fortin-poing',
+      category: 'place',
+      kindLabel: 'Lieu — Garnison',
+      name: 'Fortin du Poing Enflammé',
+      chapter: 'Chapitres 2 & 6',
+      x: 465, y: 292,
+      labelDy: -20,
+      desc: 'Quartier général de la sergente en chef Luna Haute-Lune, situé près des murs de Valjevo et du pont ouest.',
+      facts: [
+        'Thrumble y a remis le 1er et le 3e manuscrit à Luna Haute-Lune à l’aube du Chapitre 6.',
+        'Avec l’accord de Luna, Thrumble a conservé le 2e manuscrit (rituels de Malar) pour tenter de neutraliser la Boîte de Proie.'
+      ]
+    },
+
+    // Quartier Ouest (Place Podol, La Couronne Fêlée)
+    {
+      id: 'place-podol',
+      category: 'place',
+      kindLabel: 'Lieu — Hub',
+      name: 'Place Podol',
+      chapter: 'Chapitres 1–2',
+      x: 425, y: 465,
+      labelDy: -20,
+      desc: 'Place centrale animée du quartier sud-ouest, proche des marchés et du port de Phlan.',
+      facts: [
+        'Le groupe y a acheté une perle de divination afin d’identifier le butin de la Couronne Fêlée.',
+        'Elenyra y a découvert une boulangerie renommée pour ses brioches aux baies d’hiver et au miel sauvage.'
+      ]
+    },
+    {
+      id: 'couronne-felee',
+      category: 'place',
+      kindLabel: 'Lieu — Taverne',
+      name: 'La Couronne Fêlée',
+      chapter: 'Chapitres 2–3',
+      x: 528, y: 505,
+      labelDy: 26,
+      desc: 'Auberge de marins du quartier marchand où le groupe a croisé Pippin Pied-Léger et subi une embuscade brutale des hommes des Meredith.',
+      facts: [
+        'Attaque par grenades de givre dans la chambre haute, suivie d’un affrontement contre un mage rouge et ses tueurs.',
+        'Les héros et la garde de Phlan y ont saisi une clé marquée Olivar, une boussole pointant vers le Quai n°3 et un grimoire.',
+        'À noter : le sort « Mains brûlantes » de Thrumble a eu lieu plus tard sur le ponton enflammé de Fort Sokol (Ch. 6).'
+      ]
+    },
+
+    // Quartier érudit : Place du Savant & Maison de Pippin Pied-Léger
+    {
+      id: 'place-du-savant',
+      category: 'place',
+      kindLabel: 'Lieu — Quartier érudit',
+      name: 'Place du Savant & Bibliothèque',
+      chapter: 'Chapitres 2–3',
+      x: 562, y: 368,
+      labelDy: 26,
+      desc: 'Quartier universitaire et érudit abritant la bibliothèque de Mentor, où les héros ont retrouvé Pippin Pied-Léger et consulté les archives des aqueducs.',
+      facts: [
+        'Elenyra y a offert une brioche de la Place Podol au barde (« Veux-tu un Phlan ? »).',
+        'Jaezred y a déjoué un agresseur grâce à ses Lumières dansantes sous le regard de la garde.'
+      ]
+    },
+    {
+      id: 'maison-pippin',
+      category: 'place',
+      kindLabel: 'Lieu — Refuge',
+      name: 'Maison de Pippin Pied-Léger',
+      chapter: 'Chapitres 3 & 6',
+      x: 712, y: 326,
+      labelDy: -20,
+      desc: 'Modeste demeure aux dimensions d’un halfelin, nichée dans le quartier de la Place du Savant, où le groupe s’est réfugié sous la tempête après sa fuite du manoir d’Olivar.',
+      facts: [
+        'Pippin y a révélé le passé commun d’Olivar et de l’herboriste Figaro, associés quinze ans plus tôt autour du Lotus Noir.',
+        'Le barde a confirmé que les Meredith guettent le Quai n°3.'
+      ]
+    },
+
+    // Quais ouest & Manoir d'Olivar
+    {
+      id: 'manoir-olivar',
+      category: 'place',
+      kindLabel: 'Lieu — Partie #5',
+      name: "Manoir d'Olivar (Olivar le Marchand)",
+      chapter: 'Chapitres 1, 5 & 6',
+      x: 726, y: 482,
+      labelDy: -20,
+      desc: 'Demeure cossue d’Olivar le Marchand face à la baie et aux quais ouest. Le docteur y a convoqué les héros et reçu le coffret du Lys Noir.',
+      facts: [
+        'Durant la nuit du Chapitre 6 (suite de la Partie #5), Olivar s’y est métamorphosé en mutant mi-homme mi-loup et a attaqué sa servante.',
+        'Pris de court dans les murs étroits, les compagnons ont fui sous l’orage vers la maison de Pippin.',
+        'Au petit matin, une ronde du Poing Enflammé a retrouvé la demeure défoncée.'
+      ]
+    },
+    {
+      id: 'quai-3',
+      category: 'stake',
+      kindLabel: 'Lieu & Enjeu',
+      name: 'Quai n°3 (Serre de Lotus Noir)',
+      chapter: 'Chapitres 2 & 6',
+      x: 782, y: 535,
+      labelDy: 26,
+      desc: 'Quais en bois de la rive ouest sous surveillance des hommes des Meredith. C’est sous ces dalles humides que s’étend la véritable serre de Lotus Noir pur.',
+      facts: [
+        'La boussole magique prise sur un bandit des Meredith pointait directement vers une balise arcanique ici.',
+        'Selon Luna Haute-Lune, Vane Meredith s’est engouffré sous terre avec des vétérans pour récolter la fleur avant la nuit.'
+      ]
+    },
+
+    // Quartier Est
+    {
+      id: 'enjeu-manuscrits',
+      category: 'stake',
+      kindLabel: 'Enjeu majeur',
+      name: 'Les Trois Manuscrits',
+      chapter: 'Chapitres 5–6',
+      x: 945, y: 358,
+      labelDy: -20,
+      desc: 'Grand œuvre alchimique partagé il y a quinze ans entre Figaro et Olivar afin que nul ne puisse achever l’élixir sans l’autre.',
+      facts: [
+        '1er tome (alchimie d’Olivar) et 3e tome (registre du Quai n°3) confiés à Luna Haute-Lune.',
+        '2e tome (rituels de Malar liés à la Boîte de Proie) conservé par Thrumble.'
+      ]
+    },
+    {
+      id: 'enjeu-boite',
+      category: 'stake',
+      kindLabel: 'Enjeu majeur',
+      name: 'Coffret du Lys Noir (Boîte de Proie)',
+      chapter: 'Chapitres 5–6',
+      x: 1058, y: 398,
+      labelDy: 26,
+      desc: 'Relique d’ébène marquée du sceau de Malar renfermant le cœur battant de Figaro et l’essence du Lotus Noir.',
+      facts: [
+        'Son battement agit comme une balise désignant ses porteurs comme proies d’une chasse sacrée.',
+        'Remis au docteur Olivar avant sa transformation nocturne.'
+      ]
+    },
+    {
+      id: 'entrepot-olivar',
+      category: 'place',
+      kindLabel: 'Lieu — Quartier est',
+      name: "Entrepôt d'Olivar",
+      chapter: 'Chapitres 1, 3–5',
+      x: 1120, y: 515,
+      labelDy: -20,
+      desc: 'Ancien jardin botanique vertical scellé dans le grand quartier est/sud-est de Phlan. Le groupe y a affronté des mimiques et l’Alchimiste Figaro.',
+      facts: [
+        'Derrière une barrière ligneuse se trouvait une poche dimensionnelle hors du temps abritant le Coffret du Lys Noir.',
+        'Les aventuriers y ont découvert trois manuscrits magiques et douze fioles alchimiques.'
+      ]
+    },
+
+    // Îlot rocheux de Fort Sokol (live battle linking to jeu.html)
+    {
+      id: 'fort-sokol',
+      category: 'place',
+      kindLabel: 'Bataille en cours',
+      name: 'Îlot rocheux de Fort Sokol',
+      chapter: 'Chapitre 6 — En cours',
+      liveBattle: true,
+      x: 565, y: 672,
+      labelDy: -28,
+      desc: 'Forteresse insulaire battue par les flots dans la baie de Phlan où les hommes des Meredith chargent des tonneaux d’huile et de naphte sur une caravelle noire.',
+      facts: [
+        'Thrumble s’est déguisé pour approcher la cargaison avant de déclencher « Mains brûlantes » et embraser le ponton.',
+        'Elenyra, Thrumble et Alyara affrontent actuellement les mercenaires alors qu’un Mage de Thay et « Da Boss » surgissent des ruines.'
+      ]
+    }
+  ];
+
+  const TIMELINE = [
+    {
+      chap: 'Prologue',
+      title: 'La Convocation d’Olivar',
+      desc: 'Alyara et Nymëria (Lotus Noir), les frères drows Jaezred et Altonkel, Elenyra (amnésique habitée par l’écho de Gunthar) et Thrumble du Poing Enflammé convergent vers le cabinet du Dr. Olivar.'
+    },
+    {
+      chap: 'Chapitre 1',
+      title: 'Le Marché d’Olivar',
+      desc: 'Le médecin engage le groupe pour explorer un entrepôt scellé à l’est et lui rapporter un coffret au sceau du Lys Noir, en faisant miroiter une piste vers la fleur, une promotion et la mémoire d’Elenyra.'
+    },
+    {
+      chap: 'Chapitre 2',
+      title: 'La Couronne Fêlée & Pippin',
+      desc: 'Rencontre avec le barde Pippin Pied-Léger, rumeurs sur les équipes disparues d’Olivar et embuscade nocturne des Meredith (grenades de givre, mage rouge). Découverte d’une clé d’Olivar, d’un grimoire et d’une boussole pointant vers le Quai n°3.'
+    },
+    {
+      chap: 'Chapitre 3',
+      title: 'Place du Savant & l’Entrepôt',
+      desc: 'Plans des aqueducs récupérés à la bibliothèque et avertissement des rats du port sur une embuscade sous le canal. Le groupe entre directement dans l’entrepôt et tombe sur des mimiques.'
+    },
+    {
+      chap: 'Chapitre 4',
+      title: 'Le Secret de l’Alchimiste',
+      desc: 'En brisant le sceau du bâtiment, les héros libèrent l’Alchimiste Figaro, ancien propriétaire qui avait enfermé son cœur dans le coffret du Lys Noir.'
+    },
+    {
+      chap: 'Chapitre 5',
+      title: 'La Boîte de Proie de Phlan',
+      desc: 'Victoire acharnée contre Figaro. Derrière la barrière ligneuse reposent le Coffret du Lys Noir — identifié comme une Boîte de Proie de Malar — et trois manuscrits magiques.'
+    },
+    {
+      chap: 'Chapitre 6 — En cours',
+      live: true,
+      title: 'La Nuit de la Bête & Fort Sokol',
+      desc: 'Olivar ranime Elenyra puis se transforme en monstre mi-homme mi-loup après avoir reçu le coffret. Pippin et Luna Haute-Lune révèlent son passé commun avec Figaro et la serre du Quai n°3. À Fort Sokol, Thrumble embrase les barils d’huile avec Mains brûlantes ; le combat s’intensifie face à un Mage de Thay et « Da Boss ».'
+    }
+  ];
+
+  // App State
+  const state = {
+    filter: 'all', // 'all' | 'place' | 'stake' | 'battle'
+    drawerTab: 'details',
+    drawerOpen: window.innerWidth > 820,
+    selectedId: 'fort-sokol',
+    transform: { x: 0, y: 0, s: 1 }
+  };
+
+  // DOM References
+  const mapStage = document.getElementById('mapStage');
+  const cityLayer = document.getElementById('cityLayer');
+  const cityMarkersG = document.getElementById('cityMarkers');
+  const fxCanvas = document.getElementById('fxCanvas');
+  const fxCtx = fxCanvas.getContext('2d');
+
+  const btnToggleDrawer = document.getElementById('btnToggleDrawer');
+  const sideDrawer = document.getElementById('sideDrawer');
+  const tabDetails = document.getElementById('tabDetails');
+  const tabTimeline = document.getElementById('tabTimeline');
+  const drawerDetails = document.getElementById('drawerDetails');
+  const drawerTimeline = document.getElementById('drawerTimeline');
+  const selectedCardContainer = document.getElementById('selectedCardContainer');
+  const dirList = document.getElementById('dirList');
+  const dirCount = document.getElementById('dirCount');
+  const timelineContainer = document.getElementById('timelineContainer');
+  const filterPills = Array.from(document.querySelectorAll('.filter-pill'));
+
+  function matchesFilter(marker, filter) {
+    if (filter === 'all') return true;
+    if (filter === 'battle') return Boolean(marker.liveBattle);
+    return marker.category === filter;
+  }
+
+  function markerColor(m) {
+    if (m.liveBattle) return '#e2463a';
+    if (m.category === 'stake') return '#9f7be0';
+    return '#d8a24a';
+  }
+
+  function badgeClass(m) {
+    if (m.liveBattle) return 'badge-live';
+    if (m.category === 'stake') return 'badge-stake';
+    return 'badge-place';
+  }
+
+  function svgEl(tag, attrs = {}) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, v);
+    }
+    return el;
+  }
+
+  function renderMarkers() {
+    cityMarkersG.innerHTML = '';
+
+    CITY_MARKERS.forEach((m) => {
+      const g = svgEl('g', {
+        class: 'map-marker' + (state.selectedId === m.id ? ' selected' : '') + (!matchesFilter(m, state.filter) ? ' dimmed' : ''),
+        transform: `translate(${m.x}, ${m.y})`,
+        'data-id': m.id,
+        role: 'button',
+        tabindex: '0',
+        'aria-label': m.name
+      });
+
+      const color = markerColor(m);
+      const pin = svgEl('g', { class: 'pin-body' });
+
+      if (m.liveBattle) {
+        g.appendChild(svgEl('circle', { class: 'battle-ring', cx: 0, cy: 0, r: 22 }));
+        g.appendChild(svgEl('circle', { class: 'battle-ring delay', cx: 0, cy: 0, r: 22 }));
+      }
+
+      if (m.category === 'stake') {
+        pin.appendChild(svgEl('polygon', {
+          points: '0,-13.5 13.5,0 0,13.5 -13.5,0',
+          fill: color,
+          stroke: '#f8efff',
+          'stroke-width': 2
+        }));
+        pin.appendChild(svgEl('circle', { cx: 0, cy: 0, r: 3.8, fill: '#221436' }));
+      } else {
+        pin.appendChild(svgEl('circle', {
+          cx: 0, cy: 0, r: m.liveBattle ? 15.5 : 10.5,
+          fill: color,
+          stroke: m.liveBattle ? '#ffe4df' : '#1b1209',
+          'stroke-width': m.liveBattle ? 2.6 : 2
+        }));
+        pin.appendChild(svgEl('circle', {
+          cx: 0, cy: 0, r: m.liveBattle ? 5.5 : 3.6,
+          fill: m.liveBattle ? '#fff8f0' : '#26180c'
+        }));
+      }
+
+      g.appendChild(pin);
+
+      // Label
+      const label = svgEl('text', {
+        class: 'pin-label',
+        x: 0,
+        y: m.labelDy || -20
+      });
+      label.textContent = m.name;
+      g.appendChild(label);
+
+      // Pulsing CTA button on Fort Sokol pointing directly to jeu.html
+      if (m.liveBattle) {
+        const pill = svgEl('g', {
+          class: 'sokol-cta-pill',
+          transform: 'translate(0, 34)'
+        });
+        pill.appendChild(svgEl('rect', { x: -78, y: -14, width: 156, height: 28, rx: 14 }));
+        const ptxt = svgEl('text', { x: 0, y: 0 });
+        ptxt.textContent = '⚔ Bataille en cours →';
+        pill.appendChild(ptxt);
+        pill.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.location.href = 'jeu.html';
+        });
+        g.appendChild(pill);
+      }
+
+      g.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectMarker(m.id, true);
+      });
+
+      g.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          selectMarker(m.id, true);
+        }
+      });
+
+      cityMarkersG.appendChild(g);
+    });
+  }
+
+  function renderSelectedCard() {
+    const m = CITY_MARKERS.find(item => item.id === state.selectedId);
+    if (!m) {
+      selectedCardContainer.innerHTML = '';
+      return;
+    }
+
+    const factsHtml = (m.facts || []).map(f => `<li>${escapeHtml(f)}</li>`).join('');
+    const actionHtml = m.liveBattle
+      ? `<a href="jeu.html" class="card-action-btn">⚔ Ouvrir la bataille de Fort Sokol (jeu.html)</a>`
+      : '';
+
+    selectedCardContainer.innerHTML = `
+      <article class="parchment-card">
+        <div class="card-badges">
+          <span class="badge ${badgeClass(m)}">${escapeHtml(m.kindLabel)}</span>
+          <span class="badge badge-chapter">${escapeHtml(m.chapter)}</span>
+        </div>
+        <h2 class="card-title">${escapeHtml(m.name)}</h2>
+        <p class="card-desc">${escapeHtml(m.desc)}</p>
+        ${factsHtml ? `<ul class="card-facts">${factsHtml}</ul>` : ''}
+        ${actionHtml}
+      </article>
+    `;
+  }
+
+  function renderDirectory() {
+    const markers = CITY_MARKERS.filter(m => matchesFilter(m, state.filter));
+    dirCount.textContent = markers.length;
+
+    if (!markers.length) {
+      dirList.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:10px 2px;">Aucun marqueur dans cette catégorie.</div>`;
+      return;
+    }
+
+    dirList.innerHTML = markers.map(m => `
+      <button class="dir-item ${state.selectedId === m.id ? 'selected' : ''}" type="button" data-dir-id="${m.id}">
+        <span class="dir-dot" style="background:${markerColor(m)};"></span>
+        <span class="dir-item-info">
+          <span class="dir-item-name">${escapeHtml(m.name)}</span>
+          <span class="dir-item-meta">${escapeHtml(m.kindLabel)} • ${escapeHtml(m.chapter)}</span>
+        </span>
+      </button>
+    `).join('');
+
+    dirList.querySelectorAll('.dir-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-dir-id');
+        selectMarker(id, false);
+        const target = CITY_MARKERS.find(x => x.id === id);
+        if (target) centerOnPoint(target.x, target.y, Math.max(state.transform.s, 1.08));
+      });
+    });
+  }
+
+  function renderTimeline() {
+    timelineContainer.innerHTML = TIMELINE.map(item => `
+      <div class="tl-item ${item.live ? 'live' : ''}">
+        <div class="tl-chap">${escapeHtml(item.chap)}</div>
+        <div class="tl-title">${escapeHtml(item.title)}</div>
+        <p class="tl-desc">${escapeHtml(item.desc)}</p>
+      </div>
+    `).join('');
+  }
+
+  function selectMarker(id, openDrawer = false) {
+    state.selectedId = id;
+    if (openDrawer) {
+      setDrawerOpen(true);
+      setDrawerTab('details');
+    }
+    renderMarkers();
+    renderSelectedCard();
+    renderDirectory();
+  }
+
+  function setDrawerOpen(open) {
+    state.drawerOpen = open;
+    sideDrawer.classList.toggle('collapsed', !open);
+    btnToggleDrawer.setAttribute('aria-expanded', String(open));
+    setTimeout(() => resizeFxCanvas(), 300);
+  }
+
+  function setDrawerTab(tab) {
+    state.drawerTab = tab;
+    const isDetails = tab === 'details';
+    tabDetails.classList.toggle('active', isDetails);
+    tabTimeline.classList.toggle('active', !isDetails);
+    tabDetails.setAttribute('aria-selected', String(isDetails));
+    tabTimeline.setAttribute('aria-selected', String(!isDetails));
+    drawerDetails.style.display = isDetails ? 'block' : 'none';
+    drawerTimeline.style.display = isDetails ? 'none' : 'block';
+  }
+
+  function fitView() {
+    const rect = mapStage.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const sx = rect.width / MAP_W;
+    const sy = rect.height / MAP_H;
+    const s = Math.max(Math.min(sx, sy), 0.35);
+    state.transform = {
+      x: (rect.width - MAP_W * s) / 2,
+      y: (rect.height - MAP_H * s) / 2,
+      s
+    };
+    applyTransform(false);
+  }
+
+  function applyTransform(animate = false) {
+    const t = state.transform;
+    cityLayer.style.transition = animate
+      ? 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)'
+      : 'none';
+    cityLayer.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.s})`;
+  }
+
+  function centerOnPoint(px, py, targetScale) {
+    const rect = mapStage.getBoundingClientRect();
+    const s = clamp(targetScale, 0.4, 3.2);
+    state.transform = {
+      x: rect.width / 2 - px * s,
+      y: rect.height / 2 - py * s,
+      s
+    };
+    applyTransform(true);
+  }
+
+  function zoomBy(factor, cx, cy) {
+    const rect = mapStage.getBoundingClientRect();
+    const mx = cx !== undefined ? cx - rect.left : rect.width / 2;
+    const my = cy !== undefined ? cy - rect.top : rect.height / 2;
+    const t = state.transform;
+    const nextS = clamp(t.s * factor, 0.35, 3.4);
+    const ratio = nextS / t.s;
+    t.x = mx - (mx - t.x) * ratio;
+    t.y = my - (my - t.y) * ratio;
+    t.s = nextS;
+    applyTransform(false);
+  }
+
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // Pan & Zoom Events
+  let drag = null;
+  mapStage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.map-marker') || e.target.closest('.zoom-controls') || e.target.closest('.sokol-cta-pill')) {
+      return;
+    }
+    drag = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: state.transform.x,
+      origY: state.transform.y
+    };
+    mapStage.classList.add('dragging');
+    mapStage.setPointerCapture(e.pointerId);
+  });
+
+  mapStage.addEventListener('pointermove', (e) => {
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    state.transform.x = drag.origX + (e.clientX - drag.startX);
+    state.transform.y = drag.origY + (e.clientY - drag.startY);
+    applyTransform(false);
+  });
+
+  function endDrag(e) {
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    drag = null;
+    mapStage.classList.remove('dragging');
+  }
+  mapStage.addEventListener('pointerup', endDrag);
+  mapStage.addEventListener('pointercancel', endDrag);
+
+  mapStage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoomBy(e.deltaY < 0 ? 1.14 : 0.88, e.clientX, e.clientY);
+  }, { passive: false });
+
+  // Button Listeners
+  btnToggleDrawer.addEventListener('click', () => setDrawerOpen(!state.drawerOpen));
+  tabDetails.addEventListener('click', () => setDrawerTab('details'));
+  tabTimeline.addEventListener('click', () => setDrawerTab('timeline'));
+  document.getElementById('btnZoomIn').addEventListener('click', () => zoomBy(1.22));
+  document.getElementById('btnZoomOut').addEventListener('click', () => zoomBy(0.82));
+  document.getElementById('btnZoomReset').addEventListener('click', () => fitView());
+
+  filterPills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      state.filter = pill.getAttribute('data-filter');
+      filterPills.forEach(p => p.classList.toggle('active', p === pill));
+      renderMarkers();
+      renderDirectory();
+    });
+  });
+
+  // Subtle Moonsea shimmer ripples overlay
+  let fxWidth = 0;
+  let fxHeight = 0;
+
+  function resizeFxCanvas() {
+    const rect = mapStage.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    fxWidth = Math.max(1, rect.width);
+    fxHeight = Math.max(1, rect.height);
+    fxCanvas.width = Math.round(fxWidth * dpr);
+    fxCanvas.height = Math.round(fxHeight * dpr);
+    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function animateFx(time) {
+    fxCtx.clearRect(0, 0, fxWidth, fxHeight);
+    const tSec = time * 0.001;
+    const t = state.transform;
+
+    fxCtx.strokeStyle = 'rgba(210, 232, 248, 0.13)';
+    fxCtx.lineWidth = 1.4;
+    for (let i = 0; i < 12; i++) {
+      const wx = 120 + (i * 98) + Math.sin(tSec * 0.8 + i) * 14;
+      const wy = 655 + (i % 3) * 28 + Math.cos(tSec * 0.65 + i * 1.2) * 3.5;
+      const sx = t.x + wx * t.s;
+      const sy = t.y + wy * t.s;
+      if (sx < -40 || sx > fxWidth + 40 || sy < -20 || sy > fxHeight + 20) continue;
+      fxCtx.beginPath();
+      fxCtx.moveTo(sx - 13 * t.s, sy);
+      fxCtx.quadraticCurveTo(sx, sy - 3.5 * t.s, sx + 13 * t.s, sy);
+      fxCtx.stroke();
+    }
+
+    requestAnimationFrame(animateFx);
+  }
+
+  window.addEventListener('resize', () => {
+    resizeFxCanvas();
+    fitView();
+  });
+
+  // Init
+  setDrawerOpen(state.drawerOpen);
+  resizeFxCanvas();
+  fitView();
+  renderMarkers();
+  renderSelectedCard();
+  renderDirectory();
+  renderTimeline();
+  requestAnimationFrame(animateFx);
+})();
+</script>
+</body>
+</html>
